@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../../service/authService";
 import { Eye, EyeOff } from "lucide-react";
-import PortfolioBadge from "../../components/PortfolioBadge";
 const Login = () => {
     const navigate = useNavigate();
 
@@ -617,8 +616,6 @@ const handleSubmit = async (e) => {
                 </div>
 
             </div>
-
-            <PortfolioBadge />
 
         </div>
     );
