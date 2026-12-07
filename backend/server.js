@@ -51,12 +51,18 @@ const {
 
 const app = express();
 
+app.set("trust proxy", 1);
+
 // ==========================================
 // GLOBAL MIDDLEWARE
 // ==========================================
 
 // CORS
 
+const envOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 const allowedOrigins = [
   "http://localhost:5173",
@@ -65,6 +71,7 @@ const allowedOrigins = [
   "https://skill-matrix-mern.vercel.app",
   "https://skillmatrix-pcsi.com",
   "https://pcsgpl.skillmatix.com",
+  ...envOrigins,
 ];
 
 const corsOptions = {
