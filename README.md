@@ -7,12 +7,15 @@ The frontend sends API requests to the backend under `/api`.
 
 1. Make sure MongoDB is reachable and configure `backend/.env` with the backend
    settings required by the app. In particular, set `MONGO_URI`, `JWT_SECRET`,
-   `DEFAULT_ADMIN_EMAIL`, and `DEFAULT_ADMIN_PASSWORD`. Email verification and
-   password-reset messages require `EMAIL_USER`, `EMAIL_PASS`, and `EMAIL_FROM`.
-   Configure `EMAIL_USER` as the Gmail account that sends mail, `EMAIL_PASS` as
-   its Google App Password, and `EMAIL_FROM` with the same address, for example
-   `SkillMatrix <sender@gmail.com>`. The Gmail account must have 2-Step
-   Verification enabled to create an App Password.
+   `DEFAULT_ADMIN_EMAIL`, and `DEFAULT_ADMIN_PASSWORD`. See `backend/.env.example`.
+   For email verification and password-reset messages:
+   - **Recommended for Render / cloud hosting (HTTPS):** set
+     `GOOGLE_SCRIPT_URL` (your `https://script.google.com/macros/s/.../exec`
+     Web App URL) and/or `GOOGLE_SCRIPT_DEPLOYMENT_ID` (and optionally
+     `GOOGLE_SCRIPT_SECRET`).
+   - **Local SMTP fallback (when Google Apps Script vars are unset):** set
+     `EMAIL_USER`, `EMAIL_PASS` (Google App Password), and `EMAIL_FROM` using
+     the same Gmail address, for example `SkillMatrix <sender@gmail.com>`.
 2. In one terminal:
 
    ```powershell

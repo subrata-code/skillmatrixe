@@ -1,26 +1,8 @@
 const User = require("../model/User");
-const nodemailer = require("nodemailer");
 const Employee = require("../model/Employee");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const sendEmail = require("../utils/sendEmail");
-// ======================================================
-// EMAIL TRANSPORTER
-// ======================================================
-
-const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    requireTLS: true,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    },
-    connectionTimeout: 20000,
-    greetingTimeout: 20000,
-    socketTimeout: 30000
-});
 
 // ======================================================
 // GENERATE 6 DIGIT CODE
@@ -33,24 +15,36 @@ const generateVerificationCode = () => {
 };
 
 const getVerificationEmailErrorMessage = (error) => {
-    if (/EMAIL_FROM address must match EMAIL_USER/i.test(error?.message || "")) {
+    const message = error?.message || "";
+
+    if (/EMAIL_FROM address must match EMAIL_USER/i.test(message)) {
         return "EMAIL_FROM must use the same Gmail address configured in EMAIL_USER.";
     }
 
     if (
         error?.code === "EAUTH" ||
-        /invalid login|username and password not accepted/i.test(
-            error?.message || ""
-        )
+        /invalid login|username and password not accepted/i.test(message)
     ) {
         return "Gmail authentication failed. Set EMAIL_PASS to a Google App Password for EMAIL_USER.";
     }
 
-    if (/EMAIL_USER, EMAIL_PASS, and EMAIL_FROM/i.test(error?.message || "")) {
-        return "Configure EMAIL_USER, EMAIL_PASS, and EMAIL_FROM in backend/.env.";
+    if (
+        /Email service is not configured|EMAIL_USER, EMAIL_PASS, and EMAIL_FROM/i.test(
+            message
+        )
+    ) {
+        return "Email service is not configured. Set GOOGLE_SCRIPT_URL or GOOGLE_SCRIPT_DEPLOYMENT_ID in your backend environment.";
     }
 
-    return "Unable to send verification email. Check the Gmail SMTP configuration and try again.";
+    if (
+        /GOOGLE_SCRIPT_URL|Google Apps Script|timed out|Failed to reach Google Apps Script/i.test(
+            message
+        )
+    ) {
+        return message;
+    }
+
+    return "Unable to send verification email. Check your email configuration and try again.";
 };
 
 
@@ -1358,13 +1352,14 @@ const forgotPassword = async (
 
 
         // ==========================================
-        // SEND PASSWORD RESET EMAIL USING RESEND
+        // SEND PASSWORD RESET EMAIL
         // ==========================================
 
-        await sendEmail({
-            to: cleanEmail,
-            subject: "SkillMatrix Password Reset Code",
-            html: `
+        try {
+            await sendEmail({
+                to: cleanEmail,
+                subject: "SkillMatrix Password Reset Code",
+                html: `
                 <div style="
                     font-family: Arial, sans-serif;
                     max-width: 600px;
@@ -1420,7 +1415,19 @@ const forgotPassword = async (
                     </p>
                 </div>
             `,
-        });
+            });
+        } catch (emailError) {
+            console.error("❌ Password reset email error:", emailError);
+
+            user.resetCode = null;
+            user.resetCodeExpires = null;
+            await user.save();
+
+            return res.status(502).json({
+                success: false,
+                message: getVerificationEmailErrorMessage(emailError)
+            });
+        }
 
         console.log("Reset code email sent to:", cleanEmail);
 

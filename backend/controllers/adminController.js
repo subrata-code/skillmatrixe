@@ -1,26 +1,7 @@
 const User = require("../model/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const nodemailer = require("nodemailer");
-
-// ======================================================
-// EMAIL TRANSPORTER
-// ======================================================
-
-
-const transporter = nodemailer.createTransport({
-    host: "smtp.gmail.com",
-    port: 587,
-    secure: false,
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS
-    },
-    requireTLS: true,
-    connectionTimeout: 20000,
-    greetingTimeout: 20000,
-    socketTimeout: 30000
-});
+const sendEmail = require("../utils/sendEmail");
 
 // ======================================================
 // JWT TOKEN
@@ -337,11 +318,9 @@ const forgotPassword = async (req, res) => {
         // SEND EMAIL
         // -------------------------------
 
-        const mailOptions = {
-            from: `"SkillMatrix" <${process.env.EMAIL_USER}>`,
+        await sendEmail({
             to: cleanEmail,
             subject: "SkillMatrix Password Reset Code",
-
             html: `
                 <div style="
                     font-family: Arial, sans-serif;
@@ -405,9 +384,7 @@ const forgotPassword = async (req, res) => {
 
                 </div>
             `
-        };
-
-        await transporter.sendMail(mailOptions);
+        });
 
         console.log(
             "✅ RESET CODE SENT TO:",
